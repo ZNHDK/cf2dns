@@ -44,7 +44,7 @@ class HuaWeiApi():
         for record in data['recordsets']:
             if (sub_domain == '@' and domain + "." == record['name']) or (sub_domain + '.' + domain + "." == record['name']):
                 record['line'] = self.line_format(record['line'])
-                record['value'] = record['records'][0] if record.get('records') else '1.1.1.1'
+                record['value'] = '1.1.1.1'
                 records_temp.append(record)
         result['data'] = {'records': records_temp}
         return result
@@ -69,21 +69,9 @@ class HuaWeiApi():
         return result
         
     def change_record(self, domain, record_id, sub_domain, value, record_type, line, ttl):
-        request = UpdateRecordSetRequest()
-        request.zone_id = self.zone_id[domain + '.']
-        request.recordset_id = record_id
-        if sub_domain == '@':
-            name = domain + "."
-        else:
-            name = sub_domain + '.' + domain + "."
-        request.body = UpdateRecordSetReq(
-            name = name,
-            type = record_type,
-            ttl = ttl,
-            records=[value]
-        )
-        response = self.client.update_record_set(request)
-        result = json.loads(str(response))
+        # Huawei Cloud DNS v2 update_record_set returns DNS.0312 when multiple weighted v2.1 recordsets share a line.
+        result = self.create_record(domain, sub_domain, value, record_type, line, ttl)
+        self.del_record(domain, record_id)
         return result
 
     def get_zones(self):
